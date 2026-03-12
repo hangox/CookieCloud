@@ -13,12 +13,20 @@ export type ResponseBody = {
  
 export const handler: PlasmoMessaging.MessageHandler<RequestBody,
 ResponseBody> = async (req, res) => {
-    // 获得cookie，并进行过滤
-    const payload = req.body.payload;
-    const result = (payload['type'] && payload['type'] == 'down') ?  await download_cookie(payload) : await upload_cookie(payload);
-    res.send({
-        message: result['action'],
-        note: result['note'],
-    })   
+    try {
+        // 获得cookie，并进行过滤
+        const payload = req.body.payload;
+        const result = (payload['type'] && payload['type'] == 'down') ?  await download_cookie(payload) : await upload_cookie(payload);
+        res.send({
+            message: result['action'],
+            note: result['note'],
+        })
+    } catch (error) {
+        console.log("handler error", error);
+        res.send({
+            message: 'error',
+            note: String(error),
+        })
+    }
 }
 

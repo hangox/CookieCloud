@@ -337,7 +337,14 @@ async function get_cookie_by_domains( domains = [], blacklist = [] )
     // 获取cookie
     if( browser.cookies )
     {
-        const cookies = await browser.cookies.getAll({ partitionKey: {} });
+        // 先尝试带 partitionKey 获取（Chrome 114+），不支持时回退
+        let cookies;
+        try {
+            cookies = await browser.cookies.getAll({ partitionKey: {} });
+        } catch (e) {
+            console.log("partitionKey not supported, fallback", e);
+            cookies = await browser.cookies.getAll({});
+        }
         // console.log("cookies", cookies);
         if( Array.isArray(domains) && domains.length > 0 )
         {
@@ -406,9 +413,15 @@ export function sleep(ms) {
 }
 
 export function showBadge(text, color = "red", delay = 5000) {
-    chrome.action.setBadgeText({text:text});
-    chrome.action.setBadgeBackgroundColor({color:color});
-    setTimeout(() => {
-        chrome.action.setBadgeText({ text: '' });
-    }, delay);
+    try {
+        const action = browser?.action ?? chrome?.action;
+        if (!action) return;
+        action.setBadgeText({text:text});
+        action.setBadgeBackgroundColor({color:color});
+        setTimeout(() => {
+            action.setBadgeText({ text: '' });
+        }, delay);
+    } catch (e) {
+        console.log("showBadge error", e);
+    }
 }

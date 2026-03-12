@@ -358,7 +358,14 @@ async function get_cookie_by_domains(domains: string[] = [], blacklist: string[]
   let ret_cookies: CookieData = {};
   // Get cookies
   if (browser.cookies) {
-    const cookies = await browser.cookies.getAll({ partitionKey: {} });
+    // 先尝试带 partitionKey 获取（Chrome 114+），不支持时回退
+    let cookies;
+    try {
+      cookies = await browser.cookies.getAll({ partitionKey: {} });
+    } catch (e) {
+      console.log("partitionKey not supported, fallback", e);
+      cookies = await browser.cookies.getAll({});
+    }
     // console.log("cookies", cookies);
     if (Array.isArray(domains) && domains.length > 0) {
       console.log("domains", domains);
@@ -415,9 +422,15 @@ export function sleep(ms: number): Promise<void> {
 }
 
 export function showBadge(text: string, color: string = "red", delay: number = 5000): void {
-  (browser.action ?? browser.browserAction).setBadgeText({ text: text });
-  (browser.action ?? browser.browserAction).setBadgeBackgroundColor({ color: color });
+  try {
+    const action = (browser.action ?? (browser as any).browserAction);
+    if (!action) return;
+    action.setBadgeText({ text: text });
+    action.setBadgeBackgroundColor({ color: color });
     setTimeout(() => {
-      (browser.action ?? browser.browserAction).setBadgeText({ text: '' });
+      action.setBadgeText({ text: '' });
     }, delay);
+  } catch (e) {
+    console.log("showBadge error", e);
+  }
 }
