@@ -356,15 +356,16 @@ export async function get_local_storage_by_domains(domains: string[] = []): Prom
 
 async function get_cookie_by_domains(domains: string[] = [], blacklist: string[] = []): Promise<CookieData> {
   let ret_cookies: CookieData = {};
-  // Get cookies
-  if (browser.cookies) {
+  // Get cookies（Edge 的 service worker 中 browser.cookies 可能不可用，回退到 chrome.cookies）
+  const cookieApi = browser?.cookies ?? (globalThis as any)?.chrome?.cookies;
+  if (cookieApi) {
     // 先尝试带 partitionKey 获取（Chrome 114+），不支持时回退
     let cookies;
     try {
-      cookies = await browser.cookies.getAll({ partitionKey: {} });
+      cookies = await cookieApi.getAll({ partitionKey: {} });
     } catch (e) {
       console.log("partitionKey not supported, fallback", e);
-      cookies = await browser.cookies.getAll({});
+      cookies = await cookieApi.getAll({});
     }
     // console.log("cookies", cookies);
     if (Array.isArray(domains) && domains.length > 0) {

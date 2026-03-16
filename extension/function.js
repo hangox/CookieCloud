@@ -334,16 +334,17 @@ export async function get_local_storage_by_domains( domains = [] )
 async function get_cookie_by_domains( domains = [], blacklist = [] )
 {
     let ret_cookies = {};
-    // 获取cookie
-    if( browser.cookies )
+    // 获取cookie（Edge 的 service worker 中 browser.cookies 可能不可用，回退到 chrome.cookies）
+    const cookieApi = browser?.cookies ?? globalThis?.chrome?.cookies;
+    if( cookieApi )
     {
         // 先尝试带 partitionKey 获取（Chrome 114+），不支持时回退
         let cookies;
         try {
-            cookies = await browser.cookies.getAll({ partitionKey: {} });
+            cookies = await cookieApi.getAll({ partitionKey: {} });
         } catch (e) {
             console.log("partitionKey not supported, fallback", e);
-            cookies = await browser.cookies.getAll({});
+            cookies = await cookieApi.getAll({});
         }
         // console.log("cookies", cookies);
         if( Array.isArray(domains) && domains.length > 0 )
